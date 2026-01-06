@@ -45,6 +45,7 @@ endif
 PISCSI = piscsi
 SCSICTL = scsictl
 SCSIDUMP = scsidump
+SCSICAT = scsicat
 SCSIMON = scsimon
 PISCSI_TEST = piscsi_test
 SCSILOOP = scsiloop
@@ -72,6 +73,11 @@ BIN_ALL = \
 # scsidump requires initiator support
 ifeq ($(CONNECT_TYPE), FULLSPEC)
 	BIN_ALL += $(BINDIR)/$(SCSIDUMP)
+endif
+
+# scsicat requires initiator support
+ifeq ($(CONNECT_TYPE), FULLSPEC)
+	BIN_ALL += $(BINDIR)/$(SCSICAT)
 endif
 
 SRC_PROTOC = ../proto/piscsi_interface.proto
@@ -105,17 +111,22 @@ SRC_SCSIDUMP = scsidump/scsidump.cpp
 SRC_SCSIDUMP += $(shell find ./scsidump -name '*.cpp' | grep -v scsidump.cpp)
 SRC_SCSIDUMP += $(shell find ./hal -name '*.cpp')
 
+SRC_SCSICAT = scsicat/scsicat.cpp
+SRC_SCSICAT += $(shell find ./scsicat -name '*.cpp' | grep -v scsicat.cpp)
+SRC_SCSICAT += $(shell find ./hal -name '*.cpp')
+
 SRC_PISCSI_TEST = $(shell find ./test -name '*.cpp')
 SRC_PISCSI_TEST += $(shell find ./scsidump -name '*.cpp' | grep -v scsidump.cpp)
+SRC_PISCSI_TEST += $(shell find ./scsicat -name '*.cpp' | grep -v scsicat.cpp)
 
 SRC_SCSILOOP = scsiloop/scsiloop.cpp
 SRC_SCSILOOP += $(shell find ./scsiloop -name '*.cpp' | grep -v scsiloop.cpp)
 SRC_SCSILOOP += $(shell find ./hal -name '*.cpp')
 
 vpath %.h ./shared ./controllers ./devices ./scsimon ./hal \
-	./hal/pi_defs ./piscsi ./scsictl ./scsidump ./scsiloop
+	./hal/pi_defs ./piscsi ./scsictl ./scsidump ./scsicat ./scsiloop
 vpath %.cpp ./shared ./controllers ./devices ./scsimon ./hal \
-	./hal/pi_defs ./piscsi ./scsictl ./scsidump ./scsiloop ./test
+	./hal/pi_defs ./piscsi ./scsictl ./scsidump ./scsicat ./scsiloop ./test
 vpath %.o ./$(OBJDIR)
 vpath ./$(BINDIR)
 
@@ -125,6 +136,7 @@ OBJ_PISCSI := $(addprefix $(OBJDIR)/,$(notdir $(SRC_PISCSI:%.cpp=%.o)))
 OBJ_SCSICTL_CORE := $(addprefix $(OBJDIR)/,$(notdir $(SRC_SCSICTL_CORE:%.cpp=%.o)))
 OBJ_SCSICTL := $(addprefix $(OBJDIR)/,$(notdir $(SRC_SCSICTL:%.cpp=%.o)))
 OBJ_SCSIDUMP := $(addprefix $(OBJDIR)/,$(notdir $(SRC_SCSIDUMP:%.cpp=%.o)))
+OBJ_SCSICAT := $(addprefix $(OBJDIR)/,$(notdir $(SRC_SCSICAT:%.cpp=%.o)))
 OBJ_SCSIMON := $(addprefix $(OBJDIR)/,$(notdir $(SRC_SCSIMON:%.cpp=%.o)))
 OBJ_PISCSI_TEST := $(addprefix $(OBJDIR)/,$(notdir $(SRC_PISCSI_TEST:%.cpp=%.o)))
 OBJ_SCSILOOP  := $(addprefix $(OBJDIR)/,$(notdir $(SRC_SCSILOOP:%.cpp=%.o)))
@@ -138,6 +150,7 @@ BINARIES = $(USR_LOCAL_BIN)/$(SCSICTL) \
 	$(USR_LOCAL_BIN)/$(SCSILOOP)
 ifeq ($(CONNECT_TYPE), FULLSPEC)
 	BINARIES += $(USR_LOCAL_BIN)/$(SCSIDUMP)
+	BINARIES += $(USR_LOCAL_BIN)/$(SCSICAT)
 endif
 
 MAN_PAGES = $(MAN_PAGE_DIR)/piscsi.1 \
@@ -146,6 +159,7 @@ MAN_PAGES = $(MAN_PAGE_DIR)/piscsi.1 \
 	$(MAN_PAGE_DIR)/scsiloop.1
 ifeq ($(CONNECT_TYPE), FULLSPEC)
 	MAN_PAGES += $(MAN_PAGE_DIR)/scsidump.1
+	MAN_PAGES += $(MAN_PAGE_DIR)/scsicat.1
 endif
 
 GENERATED_DIR := generated
@@ -157,7 +171,7 @@ TEST_WRAPS = -Wl,--wrap=fopen64
 
 # The following will include all of the auto-generated dependency files (*.d)
 # if they exist. This will trigger a rebuild of a source file if a header changes
-ALL_DEPS := $(patsubst %.o,%.d,$(OBJ_PISCSI_CORE) $(OBJ_SCSICTL_CORE) $(OBJ_PISCSI) $(OBJ_SCSICTL) $(OBJ_SCSIDUMP) $(OBJ_SCSIMON) $(OBJ_SHARED) $(OBJ_PROTOBUF) $(OBJ_PISCSI_TEST) $(OBJ_SCSILOOP))
+ALL_DEPS := $(patsubst %.o,%.d,$(OBJ_PISCSI_CORE) $(OBJ_SCSICTL_CORE) $(OBJ_PISCSI) $(OBJ_SCSICTL) $(OBJ_SCSIDUMP) $(OBJ_SCSICAT) $(OBJ_SCSIMON) $(OBJ_SHARED) $(OBJ_PROTOBUF) $(OBJ_PISCSI_TEST) $(OBJ_SCSILOOP))
 -include $(ALL_DEPS)
 
 $(OBJDIR) $(BINDIR):
@@ -201,7 +215,7 @@ lcov: test
 	lcov -q -c -d . --include '*/cpp/*' -o $(COVERAGE_FILE) --exclude '*/test/*' --exclude '*/interfaces/*' --exclude '*/piscsi_interface.pb*'
 	genhtml -q -o $(COVERAGE_DIR) --legend $(COVERAGE_FILE)
 
-docs: $(DOC_DIR)/piscsi_man_page.txt $(DOC_DIR)/scsictl_man_page.txt $(DOC_DIR)/scsimon_man_page.txt $(DOC_DIR)/scsidump_man_page.txt $(DOC_DIR)/scsiloop_man_page.txt
+docs: $(DOC_DIR)/piscsi_man_page.txt $(DOC_DIR)/scsictl_man_page.txt $(DOC_DIR)/scsimon_man_page.txt $(DOC_DIR)/scsidump_man_page.txt $(DOC_DIR)/scsicat_man_page.txt $(DOC_DIR)/scsiloop_man_page.txt
 
 $(OBJ_PISCSI_CORE) $(OBJ_PISCSI) $(OBJ_SCSICTL_CORE) $(OBJ_SCSICTL) $(OBJ_PROTOBUF) $(OBJ_PISCSI_TEST) : $(SRC_GENERATED)
 
@@ -214,6 +228,9 @@ $(BINDIR)/$(SCSICTL): $(OBJ_GENERATED) $(OBJ_SCSICTL_CORE) $(OBJ_SCSICTL) $(OBJ_
 $(BINDIR)/$(SCSIDUMP): $(OBJ_SCSIDUMP) $(OBJ_SHARED) | $(BINDIR)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(OBJ_SCSIDUMP) $(OBJ_SHARED)
 
+$(BINDIR)/$(SCSICAT): $(OBJ_SCSICAT) $(OBJ_SHARED) | $(BINDIR)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(OBJ_SCSICAT) $(OBJ_SHARED)
+
 $(BINDIR)/$(SCSIMON): $(OBJ_SCSIMON) $(OBJ_SHARED) | $(BINDIR)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(OBJ_SCSIMON) $(OBJ_SHARED)
 
@@ -224,10 +241,11 @@ $(BINDIR)/$(PISCSI_TEST): $(OBJ_GENERATED) $(OBJ_PISCSI_CORE) $(OBJ_SCSICTL_CORE
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) $(TEST_WRAPS) -o $@ $(OBJ_PISCSI_CORE) $(OBJ_SCSICTL_CORE) $(OBJ_PISCSI_TEST) $(OBJ_SHARED) $(OBJ_PROTOBUF) $(OBJ_GENERATED) -lpthread -lpcap -lprotobuf -lgmock -lgtest
 
 # Phony rules for building individual utilities
-.PHONY: $(PISCSI) $(SCSICTL) $(SCSIDUMP) $(SCSIMON) $(PISCSI_TEST) $(SCSILOOP)
-$(PISCSI) : $(BINDIR)/$(PISCSI) 
-$(SCSICTL) : $(BINDIR)/$(SCSICTL) 
-$(SCSIDUMP) : $(BINDIR)/$(SCSIDUMP) 
+.PHONY: $(PISCSI) $(SCSICTL) $(SCSIDUMP) $(SCSICAT) $(SCSIMON) $(PISCSI_TEST) $(SCSILOOP)
+$(PISCSI) : $(BINDIR)/$(PISCSI)
+$(SCSICTL) : $(BINDIR)/$(SCSICTL)
+$(SCSIDUMP) : $(BINDIR)/$(SCSIDUMP)
+$(SCSICAT) : $(BINDIR)/$(SCSICAT)
 $(SCSIMON) : $(BINDIR)/$(SCSIMON)
 $(PISCSI_TEST): $(BINDIR)/$(PISCSI_TEST)
 $(SCSILOOP) : $(BINDIR)/$(SCSILOOP)
